@@ -117,6 +117,17 @@ const server = createServer(async (req, res) => {
   }
 });
 
+server.on("error", (e: NodeJS.ErrnoException) => {
+  if (e.code === "EADDRINUSE") {
+    console.error(`Port ${cfg.port} kullanımda: büyük ihtimalle uygulama başka bir terminalde zaten açık.\n` +
+      `Çözüm: o terminalde Ctrl + C ile durdur ya da PowerShell'de şunu çalıştır:\n` +
+      `  Stop-Process -Id (Get-NetTCPConnection -LocalPort ${cfg.port}).OwningProcess -Force\n` +
+      `Ya da .env içinde PORT=8788 yazıp http://localhost:8788 adresini kullan.`);
+    process.exit(1);
+  }
+  throw e;
+});
+
 server.listen(cfg.port, () => {
   const label = cfg.mode === "jev" ? `JEV MODU (model ${cfg.model})` : "DEMO MODU: yerel kurallar, Jev çağrılmıyor (TYPESAFE_API_KEY yok)";
   console.log(`.env: ${envInfo.found ? `bulundu (${envInfo.path}); dolu anahtarlar: ${envInfo.keys.join(", ") || "yok"}` : `BULUNAMADI, beklenen yer: ${envInfo.path}`}`);
